@@ -55,7 +55,8 @@ flowchart LR
 수치는 모두 [`config.yaml`](config.yaml) 에서 바꿀 수 있습니다. 이 프로그램은 "평소와 다르다"는 신호를 미리 사용자에게 인지 시켜주는 도구일 뿐, 진단 도구가 아닙니다.
 빠른 확인으로 소중한 반려동물의 건강을 지키시길 바랍니다.
 
-<img width="1058" height="1864" alt="IMG_3753" src="https://github.com/user-attachments/assets/a3854f64-6fb9-46fc-9196-66c419a345ed" />
+![Uploading IMG_3753.JPG…]()
+
 실제로 사용자에게 오는 텔레그램 메시지입니다. 아직 적용 단계라서 밥 먹은 횟수가 감지 안된 점 등 수정해 나가고 있습니다.
 
 ## 설계할 때 신경 쓴 점
