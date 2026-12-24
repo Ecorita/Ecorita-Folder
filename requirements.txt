@@ -1,0 +1,6 @@
+# 그래픽카드(GPU)를 쓰려면 torch 를 먼저 설치하세요 (docs/SETUP.md 1단계 참고)
+ultralytics>=8.3
+opencv-python>=4.9
+pyyaml>=6.0
+requests>=2.31
+matplotlib>=3.8

@@ -1,0 +1,91 @@
+# =====================================================================
+#  고양이 활동 모니터링 설정 파일
+#  - 이 파일만 고치면 영상 파일 분석 ↔ 실시간 카메라 분석을 바꿀 수 있습니다.
+#  - 비밀번호·토큰은 여기 적지 말고 .env 파일에 적고 ${이름} 으로 불러옵니다.
+# =====================================================================
+
+cameras:
+  # ── 카메라 1: 밥그릇과 물그릇이 보이는 곳 ─────────────────────────
+  - name: living_room
+    # 영상 파일 분석
+    source: "videos/living_room.mp4"
+    # 실시간 분석: 위 줄을 지우고 아래 줄의 # 을 지우세요. CPU 부하가 크면 stream1 → stream2(저화질)
+    # source: "rtsp://${CAM1_USER}:${CAM1_PASS}@${CAM1_IP}:554/stream1"
+    # USB 웹캠으로 테스트하려면: source: "0"
+
+    # 영상 파일일 때만 사용: 촬영을 시작한 시각 (비워두면 파일 수정 시각으로 추정)
+    start_time: ""
+    # 구역 정보는 `python -m catmon zones` 명령으로 그리면 이 파일에 저장됩니다.
+    zones_file: "zones/living_room.yaml"
+
+  # ── 카메라 2: 고양이 화장실이 보이는 곳 ───────────────────────────
+  - name: litter_room
+    source: "videos/litter_room.mp4"
+    # source: "rtsp://${CAM2_USER}:${CAM2_PASS}@${CAM2_IP}:554/stream1"
+    start_time: ""
+    zones_file: "zones/litter_room.yaml"
+
+detection:
+  model: "yolo11n.pt"      # 가장 가벼운 YOLO 모델 (처음 실행 시 자동 다운로드)
+  device: "auto"           # auto: 그래픽카드(GPU)가 있으면 자동 사용 / "cpu" / 0
+  target_class: "cat"      # 찾을 동물. 나중에 소로 바꿀 때는 "cow"
+  conf_threshold: 0.35     # 이 값보다 확신이 낮으면 무시 (밤에 인식이 안 되면 낮춰보세요)
+  sample_fps: 2            # 1초에 몇 장을 분석할지
+
+activity:
+  min_move_pct: 0.5        # 화면 대각선의 0.5% 미만 움직임은 잡음으로 보고 무시
+  max_move_pct: 50         # 한 번에 이보다 크게 튀면 오탐지로 보고 무시
+  zone_point: "bottom_center"   # 구역 판단 기준점: 발 위치(bottom_center) 또는 몸 중심(center)
+
+zones:
+  enter_seconds: 3         # 구역 안에 3초 이상 머물러야 '방문'으로 인정
+  exit_seconds: 5          # 구역 밖으로 5초 이상 나가야 '방문 끝'
+
+anomaly:
+  learning_days: 7         # 처음 7일은 기록만 하고 알림을 보내지 않음 (평소 패턴 학습)
+  baseline_days: 14        # 최근 며칠을 '평소'로 볼지
+  min_baseline_days: 3     # 비교할 과거 데이터가 이보다 적으면 판단 보류
+  min_coverage: 0.8        # 그 시간대에 카메라가 80% 이상 켜져 있었을 때만 판단
+  check_interval_minutes: 10
+
+  activity:
+    window_hours: 2        # 최근 2시간 활동량을 평소와 비교
+    low_ratio: 0.3         # 평소의 30% 미만 → "활동량 급감"
+    high_ratio: 3.0        # 평소의 3배 초과 → "활동량 급증"
+    min_expected: 5.0      # 평소 활동량이 너무 작은 시간대(잠자는 시간)는 판단 안 함
+
+  not_seen_hours: 6        # 6시간 동안 한 번도 안 보이면 즉시 알림 (학습 기간에도 동작)
+
+  zone_rules:              # 구역별 규칙 (구역 이름은 zones 파일의 name과 같아야 함)
+    - zone: litter_box
+      window_hours: 24
+      low_ratio: 0.3       # 화장실을 평소보다 훨씬 덜 감
+      high_ratio: 2.0      # 화장실을 평소의 2배 이상 감 (비뇨기 질환 의심 신호)
+      alert_if_zero: true  # 24시간 동안 한 번도 안 가면 알림
+    - zone: food_bowl
+      window_hours: 24
+      low_ratio: 0.4       # 밥 먹으러 가는 횟수가 크게 줄어듦
+    - zone: water_bowl
+      window_hours: 24
+      low_ratio: 0.3
+      high_ratio: 2.5      # 물을 평소보다 훨씬 자주 마심
+
+  camera_offline_minutes: 10   # 실시간 카메라 연결이 10분 이상 끊기면 알림
+
+alerts:
+  telegram_enabled: true
+  telegram_token: "${TELEGRAM_BOT_TOKEN}"
+  telegram_chat_id: "${TELEGRAM_CHAT_ID}"
+  send_photo: true             # 알림과 함께 마지막으로 고양이가 보인 사진 전송
+  max_alerts_per_day: 3        # 하루 최대 알림 수 (넘으면 기록만 남김)
+  rule_cooldown_hours: 6       # 같은 종류의 알림은 6시간에 한 번만
+  daily_report_hour: 21        # 매일 21시에 하루 요약 보고 (끄려면 -1)
+
+storage:
+  db_path: "data/catmon.db"    # 분석 결과 저장 (SQLite)
+  clips_dir: "data/clips"      # 이상 감지 시 앞뒤 영상 클립
+  clip_seconds_before: 30
+  clip_seconds_after: 30
+  samples_dir: "data/samples"  # 나중에 추가 학습용으로 쓸 사진
+  sample_every_minutes: 10     # 10분마다 카메라별 사진 1장 저장 (0이면 끔)
+  reports_dir: "data/reports"
