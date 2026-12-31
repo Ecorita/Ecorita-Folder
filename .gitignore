@@ -7,3 +7,4 @@ videos/*
 !videos/README.txt
 *.pt
 runs/
+kiosk/images/*.jpg
